@@ -1,5 +1,5 @@
-﻿import "@fontsource-variable/inter/index.css";
-import "@fontsource-variable/space-grotesk/index.css";
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/playfair-display/index.css";
 import "./style.css";
 const title =
   "Madina Akbari | Computer Science, AI Research & Software Development";

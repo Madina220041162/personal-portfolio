@@ -1,4 +1,4 @@
-﻿export const social = {
+export const social = {
   email: "madinakbari@gmail.com",
   github: "https://github.com/Madina220041162",
   linkedin: "",
@@ -175,3 +175,5 @@ export const languages = [
   "Bengali — Beginner",
   "French — Beginner",
 ];
+
+export const portrait: string = "";
