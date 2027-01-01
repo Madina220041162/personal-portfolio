@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 import { useState, useEffect } from "react";
-import { motion, MotionConfig } from "framer-motion";
+import { motion, MotionConfig, useSpring } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowUp,
@@ -58,8 +58,14 @@ function Navbar() {
   }, []);
   return (
     <header
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) toggle(false);
+      }}
       onKeyDown={(e) => {
-        if (e.key === "Escape") toggle(false);
+        if (e.key === "Escape" && open) {
+          toggle(false);
+          document.querySelector<HTMLButtonElement>(".menu")?.focus();
+        }
       }}
     >
       <div className="wrap flex items-center justify-between">
@@ -102,44 +108,63 @@ function Social() {
   );
 }
 function Hero() {
+  const x = useSpring(0, { stiffness: 70, damping: 19 });
+  const y = useSpring(0, { stiffness: 70, damping: 19 });
   return (
-    <section id="home" className="wrap">
-      <div className="name">
-        <i /> Madina Akbari
+    <section
+      id="home"
+      className="wrap"
+      onPointerMove={(e) => {
+        if (
+          e.pointerType !== "mouse" ||
+          !matchMedia(
+            "(min-width: 900px) and (prefers-reduced-motion: no-preference)",
+          ).matches
+        )
+          return;
+        const box = e.currentTarget.getBoundingClientRect();
+        x.set(((e.clientX - box.left) / box.width - 0.5) * 24);
+        y.set(((e.clientY - box.top) / box.height - 0.5) * 18);
+      }}
+      onPointerLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
+    >
+      <div className="intro">
+        <div className="hello">Hello, I'm</div>
+        <h1>
+          Madina Akbari<span>.</span>
+        </h1>
+        <p className="roles">
+          Engineer <span>&middot;</span> Researcher <span>&middot;</span> Developer
+        </p>
+        <p>
+          Exploring artificial intelligence, cybersecurity, and human-centered
+          technology.
+        </p>
+        <div className="actions">
+          <a className="btn primary" href="#projects">
+            Explore My Work <ArrowUpRight />
+          </a>
+          <CV />
+        </div>
+        <Social />
       </div>
-      <h1>
-        {["ENGINEER", "RESEARCHER", "DEVELOPER"].map((word, i) => (
-          <motion.div
-            key={word}
-            initial={{ y: 24, opacity: 0.1 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: i * 0.1, duration: 0.55 }}
-          >
-            {word}
-            <span>.</span>
-          </motion.div>
-        ))}
-      </h1>
-      <motion.div
-        className="art"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.9 }}
-      >
-        <img
-          src="/images/hero-portrait.webp"
-          alt="Temporary profile illustration"
-        />
-        <small>FIG. 01 / PROFILE STUDY</small>
-      </motion.div>
-      <p>{d.intro}</p>
-      <div className="flex flex-wrap gap-3 my-6">
-        <a className="btn orange" href="#projects">
-          Explore My Work <ArrowUpRight />
-        </a>
-        <CV />
-      </div>
-      <Social />
+      {d.portrait ? (
+        <img className="portrait" src={d.portrait} alt="Madina Akbari" />
+      ) : (
+        <motion.div style={{ x, y }} className="scene" aria-hidden="true">
+          <div className="planet">
+            <div className="orbit" />
+            <div className="globe" />
+            <div className="orbit front" />
+            <div className="moon" />
+            <div className="pearl" />
+            <div className="spark">&#10022;</div>
+          </div>
+        </motion.div>
+      )}
     </section>
   );
 }
@@ -147,15 +172,15 @@ function Section({
   id,
   title,
   children,
-  dark = false,
+  tinted = false,
 }: {
   id: string;
   title: string;
   children: React.ReactNode;
-  dark?: boolean;
+  tinted?: boolean;
 }) {
   return (
-    <section id={id} className={dark ? "dark" : ""}>
+    <section id={id} className={tinted ? "tinted" : ""}>
       <motion.div
         className="wrap"
         initial={{ opacity: 0.75, y: 16 }}
@@ -174,19 +199,14 @@ function Section({
 }
 function About() {
   return (
-    <Section dark title="Hello, I'm Madina" id="about">
+    <Section tinted title="About me" id="about">
       <div className="pair">
-        <img
-          loading="lazy"
-          className="secondary"
-          src="/images/about.webp"
-          alt="Profile illustration"
-        />
         <div>
           {d.bio.map((p) => (
             <p key={p}>{p}</p>
           ))}
-          <hr />
+        </div>
+        <aside>
           Based in Dhaka, Bangladesh
           <br />
           Computer Science & Engineering
@@ -195,7 +215,7 @@ function About() {
             computer vision and cybersecurity.
           </p>
           <i /> Open to research collaboration and professional opportunities
-        </div>
+        </aside>
       </div>
     </Section>
   );
@@ -243,7 +263,7 @@ const icons = [Armchair, GraduationCap, Layers, Building, Shield, BookOpen];
 function Projects() {
   const [category, set] = useState("All");
   return (
-    <Section dark id="projects" title="Featured projects">
+    <Section tinted id="projects" title="Featured projects">
       <div className="flex flex-wrap gap-2 mb-10">
         {["All", "AI & Research", "Full-Stack", "Backend", "Cybersecurity"].map(
           (c) => (
@@ -258,43 +278,45 @@ function Projects() {
           ),
         )}
       </div>
-      {[...d.projects, ...d.research]
-        .filter((p) => category === "All" || p.categories.includes(category))
-        .map((p, i) => {
-          const Icon = icons[d.projects.indexOf(p)] || Brain;
-          return (
-            <article key={p.name} className="pair project">
-              <div className="cover">
-                {p.image ? (
-                  <img
-                    loading="lazy"
-                    src={p.image}
-                    alt={p.name + " screenshot"}
-                  />
-                ) : (
-                  <>
-                    <Icon strokeWidth={0.8} />
-                    <small>0{i + 1} / Image placeholder</small>
-                  </>
-                )}
-              </div>
-              <div>
-                <label>{p.type}</label>
-                <h3>{p.name}</h3>
-                <p>{p.summary}</p>
-                <details>
-                  <summary>
-                    Project details <Plus />
-                  </summary>
-                  <p>{p.role}</p>
-                  <Tags text={p.stack} />
-                  {p.repo && <a href={p.repo}>GitHub ↗</a>}{" "}
-                  {p.demo && <a href={p.demo}>Live demo ↗</a>}
-                </details>
-              </div>
-            </article>
-          );
-        })}
+      <div className="gallery">
+        {[...d.projects, ...d.research]
+          .filter((p) => category === "All" || p.categories.includes(category))
+          .map((p, i) => {
+            const Icon = icons[d.projects.indexOf(p)] || Brain;
+            return (
+              <article key={p.name} className="project">
+                <div className="cover">
+                  {p.image ? (
+                    <img
+                      loading="lazy"
+                      src={p.image}
+                      alt={p.name + " screenshot"}
+                    />
+                  ) : (
+                    <>
+                      <Icon strokeWidth={0.8} />
+                      <small>0{i + 1} / Image placeholder</small>
+                    </>
+                  )}
+                </div>
+                <div>
+                  <label>{p.type}</label>
+                  <h3>{p.name}</h3>
+                  <p>{p.summary}</p>
+                  <details>
+                    <summary>
+                      Project details <Plus />
+                    </summary>
+                    <p>{p.role}</p>
+                    <Tags text={p.stack} />
+                    {p.repo && <a href={p.repo}>GitHub ↗</a>}{" "}
+                    {p.demo && <a href={p.demo}>Live demo ↗</a>}
+                  </details>
+                </div>
+              </article>
+            );
+          })}
+      </div>
     </Section>
   );
 }
@@ -333,7 +355,7 @@ function Rows({ items }: { items: string[][] }) {
 }
 function Experience() {
   return (
-    <Section dark id="experience" title="Experience">
+    <Section tinted id="experience" title="Experience">
       <Rows items={d.experience} />
     </Section>
   );
@@ -362,7 +384,7 @@ function Achievements() {
 }
 function Contact() {
   return (
-    <Section dark id="contact" title="LET'S BUILD SOMETHING MEANINGFUL">
+    <Section tinted id="contact" title="Let's build something meaningful">
       <div className="pair">
         <div>
           <Social />
@@ -402,7 +424,7 @@ function Contact() {
             Message
             <textarea name="Message" required rows={4} />
           </label>
-          <button className="btn orange">
+          <button className="btn primary">
             Open email draft <ArrowUpRight />
           </button>
         </form>
@@ -412,7 +434,7 @@ function Contact() {
 }
 function Footer() {
   return (
-    <footer className="dark">
+    <footer className="tinted">
       <div className="wrap flex justify-between items-center">
         <Logo />
         <a href="#home">
