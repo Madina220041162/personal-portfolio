@@ -1,0 +1,17 @@
+﻿node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env*
+*.png
+!public/**/*.png
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.vercel/
+*.log
+credentials*.json
+secrets*.json
